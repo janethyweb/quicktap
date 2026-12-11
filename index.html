@@ -1,0 +1,624 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="eat">
+  <title>eat</title>
+  <style>
+    :root {
+      --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b;
+      --primary:#2563eb; --green:#059669; --red:#dc2626; --amber:#d97706; --border:#e2e8f0;
+    }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html, body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family:"Microsoft JhengHei","PingFang TC",-apple-system,sans-serif; }
+    body { padding:12px 12px 92px; }
+    .wrap { max-width:860px; margin:0 auto; }
+
+    .warn-bar { display:none; background:#fef3c7; border:1px solid #f59e0b; color:#92400e; padding:10px 12px; border-radius:10px; font-size:13px; margin-bottom:10px; line-height:1.5; }
+    .top-bar { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px 14px; margin-bottom:12px; box-shadow:0 1px 4px rgba(15,23,42,.05); }
+    .top-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+    .top-head h1 { margin:0; font-size:18px; color:#1e3a8a; }
+    .day-total { font-size:13.5px; font-weight:700; color:var(--primary); background:#eff6ff; padding:4px 10px; border-radius:999px; }
+
+    .date-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .date-row button { border:1px solid var(--border); background:#f8fafc; color:var(--text); border-radius:10px; height:40px; padding:0 12px; font-size:14px; font-weight:700; cursor:pointer; touch-action:manipulation; }
+    .date-row button:active { background:#e2e8f0; }
+    .date-input { flex:1; min-width:145px; height:40px; border:1px solid #cbd5e1; border-radius:10px; padding:0 10px; font-size:15px; font-weight:700; color:var(--text); background:#fff; }
+    .weekday-tag { font-size:13px; color:var(--muted); font-weight:700; padding:0 4px; }
+
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(145px, 1fr)); gap:10px; margin-bottom:14px; }
+    @media (max-width:520px) { .grid { grid-template-columns:repeat(2, 1fr); gap:9px; } }
+    .tap-btn {
+      position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+      min-height:76px; padding:12px 12px 10px; background:var(--card); border:1.5px solid var(--border);
+      border-left:5px solid var(--green); border-radius:13px; cursor:pointer; text-align:left;
+      box-shadow:0 2px 5px rgba(15,23,42,.04); touch-action:manipulation; transition:transform .06s;
+    }
+    .tap-btn:active { transform:scale(.97); background:#f8fafc; }
+    .tap-title { font-size:16px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:6px; }
+    .tap-meta { font-size:12px; color:var(--muted); margin-top:4px; line-height:1.3; }
+    .kbd-hint { position:absolute; top:6px; right:8px; font-size:11px; color:#94a3b8; font-weight:700; }
+    @media (pointer:coarse) { .kbd-hint { display:none; } }
+
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px 14px; box-shadow:0 1px 4px rgba(15,23,42,.05); }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+    .panel-title { font-size:14.5px; font-weight:700; color:#1e293b; }
+    .filter-tabs { display:flex; gap:6px; }
+    .filter-tabs button { border:1px solid var(--border); background:#f8fafc; border-radius:999px; padding:4px 10px; font-size:12.5px; font-weight:700; cursor:pointer; color:var(--muted); }
+    .filter-tabs button.active { background:#1e3a8a; color:#fff; border-color:#1e3a8a; }
+
+    .rec-list { list-style:none; margin:0; padding:0; }
+    .rec-item { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 4px; border-bottom:1px solid #f1f5f9; }
+    .rec-item:last-child { border-bottom:none; }
+    .rec-left { flex:1; min-width:0; cursor:pointer; }
+    .rec-main { font-size:14px; font-weight:700; color:var(--text); }
+    .rec-sub { font-size:12px; color:var(--muted); margin-top:2px; word-break:break-all; }
+    .rec-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+    .rec-amt { font-size:15.5px; font-weight:700; font-variant-numeric:tabular-nums; color:#0f172a; cursor:pointer; }
+    .rec-del { border:none; background:#fee2e2; color:var(--red); border-radius:8px; width:30px; height:30px; font-size:14px; font-weight:700; cursor:pointer; }
+    .empty-tip { text-align:center; padding:18px 8px; color:var(--muted); font-size:13.5px; }
+
+    .bottom-dock {
+      position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.96); backdrop-filter:blur(8px);
+      border-top:1px solid var(--border); padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+      display:flex; justify-content:center; gap:8px; z-index:20;
+    }
+    .dock-inner { width:100%; max-width:860px; display:flex; gap:8px; }
+    .dock-btn { flex:1; height:44px; border:none; border-radius:11px; font-size:13.5px; font-weight:700; cursor:pointer; touch-action:manipulation; }
+    .btn-export { background:var(--primary); color:#fff; flex:1.7; }
+    .btn-copy { background:#e2e8f0; color:#0f172a; }
+    .btn-clear { background:#fee2e2; color:var(--red); flex:0.75; }
+
+    .overlay { display:none; position:fixed; inset:0; background:rgba(15,23,42,.52); z-index:50; align-items:flex-end; justify-content:center; }
+    .overlay.show { display:flex; }
+    @media (min-width:640px) { .overlay { align-items:center; } }
+    .sheet {
+      width:100%; max-width:440px; background:var(--card); border-radius:18px 18px 0 0;
+      padding:14px 14px calc(16px + env(safe-area-inset-bottom)); box-shadow:0 -6px 28px rgba(15,23,42,.22);
+    }
+    @media (min-width:640px) { .sheet { border-radius:16px; padding:18px; } }
+    .sheet-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+    .sheet-title { font-size:17px; font-weight:700; color:#1e3a8a; }
+    .sheet-sub { font-size:12px; color:var(--muted); }
+    .sheet-close { border:none; background:#f1f5f9; border-radius:999px; width:32px; height:32px; font-size:16px; cursor:pointer; }
+
+    .amt-box {
+      width:100%; font-size:28px; font-weight:700; text-align:right; padding:10px 14px;
+      border:2px solid var(--primary); border-radius:12px; background:#f8fafc; color:#0f172a;
+      font-variant-numeric:tabular-nums; margin-bottom:8px; outline:none;
+    }
+    .quick-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+    .q-chip { border:1px solid #cbd5e1; background:#eff6ff; color:#1d4ed8; border-radius:999px; padding:5px 12px; font-size:13.5px; font-weight:700; cursor:pointer; touch-action:manipulation; }
+
+    .extra-toggle { font-size:12.5px; color:var(--primary); background:none; border:none; padding:2px 0 8px; cursor:pointer; font-weight:700; }
+    .extra-fields { display:none; gap:6px; margin-bottom:10px; }
+    .extra-fields.show { display:flex; }
+    .extra-fields input { flex:1; height:36px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px; font-size:13.5px; }
+
+    .numpad { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+    .np-btn {
+      height:52px; border:1px solid var(--border); background:#f8fafc; border-radius:11px;
+      font-size:20px; font-weight:700; color:var(--text); cursor:pointer; touch-action:manipulation;
+    }
+    .np-btn:active { background:#dbeafe; }
+    .np-op { background:#eff6ff; color:#1d4ed8; }
+    .np-del { background:#fef2f2; color:var(--red); font-size:17px; }
+    .np-ok { grid-column:span 2; background:var(--green); color:#fff; border-color:var(--green); font-size:17px; }
+    .np-ok:active { background:#047857; }
+
+    .toast {
+      position:fixed; top:16px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff;
+      padding:9px 16px; border-radius:999px; font-size:13.5px; font-weight:700; opacity:0; pointer-events:none;
+      transition:opacity .2s; z-index:99; white-space:nowrap;
+    }
+    .toast.show { opacity:.95; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div id="warnBar" class="warn-bar"></div>
+
+  <div class="top-bar">
+    <div class="top-head">
+      <h1>⚡ eat</h1>
+      <span id="dayTotalBadge" class="day-total">當日 0 元</span>
+    </div>
+    <div class="date-row">
+      <button type="button" id="btnPrevDay" title="前一天 (鍵盤 ←)">◀</button>
+      <input type="date" id="datePicker" class="date-input">
+      <span id="weekdayTag" class="weekday-tag"></span>
+      <button type="button" id="btnNextDay" title="後一天 (鍵盤 →)">▶</button>
+      <button type="button" id="btnToday">今天</button>
+    </div>
+  </div>
+
+  <div id="btnGrid" class="grid"></div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div id="listTitle" class="panel-title">已暫存紀錄（0 筆）</div>
+      <div class="filter-tabs">
+        <button type="button" id="tabDay" class="active">只看選定日</button>
+        <button type="button" id="tabAll">看全部暫存</button>
+      </div>
+    </div>
+    <ul id="recList" class="rec-list"></ul>
+  </div>
+</div>
+
+<div class="bottom-dock">
+  <div class="dock-inner">
+    <button type="button" id="btnExport" class="dock-btn btn-export">📤 匯出 / 分享 (.json)</button>
+    <button type="button" id="btnCopy" class="dock-btn btn-copy">📋 複製 JSON</button>
+    <button type="button" id="btnClear" class="dock-btn btn-clear">🧹 清空</button>
+  </div>
+</div>
+
+<div id="modalOverlay" class="overlay">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div>
+        <div id="sheetTitle" class="sheet-title"></div>
+        <div id="sheetSub" class="sheet-sub"></div>
+      </div>
+      <button type="button" id="btnCloseModal" class="sheet-close">✕</button>
+    </div>
+
+    <input id="amtInput" type="text" class="amt-box" placeholder="0" autocomplete="off">
+    <div id="quickChips" class="quick-chips"></div>
+
+    <button type="button" id="btnToggleExtra" class="extra-toggle">✎ 補充店家／備註（選填）</button>
+    <div id="extraFields" class="extra-fields">
+      <input id="merchantInput" type="text" placeholder="店家（如 全聯）">
+      <input id="noteInput" type="text" placeholder="備註（如 豆漿、蛋餅）">
+    </div>
+
+    <div class="numpad" id="numpad">
+      <button type="button" class="np-btn" data-k="7">7</button>
+      <button type="button" class="np-btn" data-k="8">8</button>
+      <button type="button" class="np-btn" data-k="9">9</button>
+      <button type="button" class="np-btn np-del" data-k="BS">⌫</button>
+      <button type="button" class="np-btn" data-k="4">4</button>
+      <button type="button" class="np-btn" data-k="5">5</button>
+      <button type="button" class="np-btn" data-k="6">6</button>
+      <button type="button" class="np-btn np-op" data-k="+">＋</button>
+      <button type="button" class="np-btn" data-k="1">1</button>
+      <button type="button" class="np-btn" data-k="2">2</button>
+      <button type="button" class="np-btn" data-k="3">3</button>
+      <button type="button" class="np-btn np-del" data-k="C">清</button>
+      <button type="button" class="np-btn" data-k="00">00</button>
+      <button type="button" class="np-btn" data-k="0">0</button>
+      <button type="button" class="np-btn np-ok" data-k="OK">✅ 確認儲存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  const CONFIG = {"schema":"richbook-quicktap-v1","generatedAt":"2026-12-11 13:30","buttons":[{"idx":1,"id":1,"label":"早餐","icon":"\uD83C\uDF73","categoryId":2,"categoryPath":"飲食 / 早餐","paymentMethod":"CASH","paymentLabel":"現金","creditCardId":null,"cardName":null,"merchant":"","color":"#059669","quickAmounts":[30,40,120,80]},{"idx":2,"id":2,"label":"午餐","icon":"\uD83C\uDF71","categoryId":3,"categoryPath":"飲食 / 午餐","paymentMethod":"CASH","paymentLabel":"現金","creditCardId":null,"cardName":null,"merchant":"","color":"#059669","quickAmounts":[60,100,120]},{"idx":3,"id":3,"label":"晚餐","icon":"\uD83C\uDF72","categoryId":4,"categoryPath":"飲食 / 晚餐","paymentMethod":"CASH","paymentLabel":"現金","creditCardId":null,"cardName":null,"merchant":"","color":"#059669","quickAmounts":[85,100,220,90]},{"idx":4,"id":4,"label":"飲料/點心","icon":"\uD83E\uDDCB","categoryId":5,"categoryPath":"飲食 / 飲料","paymentMethod":"CASH","paymentLabel":"現金","creditCardId":null,"cardName":null,"merchant":"","color":"#d97706","quickAmounts":[35,60,55,90]},{"idx":5,"id":5,"label":"飲食其他","icon":"\uD83C\uDF72","categoryId":53,"categoryPath":"飲食 / 飲食其他消費","paymentMethod":"CASH","paymentLabel":"現金","creditCardId":null,"cardName":null,"merchant":"","color":"#059669","quickAmounts":[60,80,120]},{"idx":6,"id":6,"label":"買菜","icon":"\uD83D\uDED2","categoryId":35,"categoryPath":"飲食 / 買菜錢","paymentMethod":"CASH","paymentLabel":"現金","creditCardId":null,"cardName":null,"merchant":"菜市場","color":"#059669","quickAmounts":[80,100]}]};
+  const STORAGE_KEY = "richbook_quicktap_records_v1";
+  const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+  const PAY_NAMES = { CASH: "現金", CREDIT: "信用卡", BANK_TRANSFER: "銀行轉帳", E_WALLET: "電子支付" };
+  const isTouchDevice = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+
+  let records = [];
+  let filterMode = "day";
+  let activeBtn = null;
+  let editingUid = null;
+  let storageAvailable = true;
+  let lastAutoToday = "";
+
+  const $ = id => document.getElementById(id);
+  const datePicker = $("datePicker");
+  const amtInput = $("amtInput");
+  const merchantInput = $("merchantInput");
+  const noteInput = $("noteInput");
+  const modalOverlay = $("modalOverlay");
+
+  function fmtDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function parseYmd(s) {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function shiftDate(delta) {
+    const d = parseYmd(datePicker.value || fmtDate(new Date()));
+    d.setDate(d.getDate() + delta);
+    datePicker.value = fmtDate(d);
+    render();
+  }
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  function loadRecords() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      records = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(records)) records = [];
+    } catch (e) {
+      storageAvailable = false;
+      records = [];
+      const wb = $("warnBar");
+      wb.style.display = "block";
+      wb.innerHTML = "⚠️ 偵測到受限預覽環境（如 iOS 檔案 Quick Look），無法永久暫存。建議改用 Safari（或 Documents App）開啟，或記完立刻按下方「📋 複製 JSON」。";
+    }
+  }
+
+  function saveRecords() {
+    if (!storageAvailable) return;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (e) { }
+  }
+
+  function evalSumExpr(raw) {
+    const clean = String(raw || "").replace(/\s+/g, "").replace(/,/g, "");
+    if (!clean) return 0;
+    const parts = clean.split("+").filter(p => p.length > 0);
+    if (parts.length === 0) return 0;
+    let sum = 0;
+    for (const p of parts) {
+      if (!/^\d+(\.\d+)?$/.test(p)) return NaN;
+      sum += Number(p);
+    }
+    return Math.round(sum);
+  }
+
+  function makeUid() {
+    const now = new Date();
+    const ts = fmtDate(now).replace(/-/g, "") +
+      String(now.getHours()).padStart(2, "0") +
+      String(now.getMinutes()).padStart(2, "0") +
+      String(now.getSeconds()).padStart(2, "0");
+    const rand = Math.random().toString(36).slice(2, 8);
+    return `QT_${ts}_${rand}`;
+  }
+
+  function renderButtons() {
+    const grid = $("btnGrid");
+    grid.innerHTML = "";
+    CONFIG.buttons.forEach((b, i) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "tap-btn";
+      el.style.borderLeftColor = b.color || "#059669";
+      const payText = b.cardName ? `💳 ${b.cardName}` : (PAY_NAMES[b.paymentMethod] || b.paymentLabel);
+      const merchText = b.merchant ? ` · ${b.merchant}` : "";
+      const kbd = i < 9 ? `<span class="kbd-hint">${i + 1}</span>` : "";
+      el.innerHTML = `${kbd}<div class="tap-title"><span>${escapeHtml(b.icon)}</span><span>${escapeHtml(b.label)}</span></div><div class="tap-meta">${escapeHtml(payText + merchText)}</div>`;
+      el.addEventListener("click", () => openModal(b, null));
+      grid.appendChild(el);
+    });
+  }
+
+  function openModal(btn, editRec) {
+    activeBtn = btn;
+    editingUid = editRec ? editRec.clientUid : null;
+    const titlePrefix = editRec ? "✎ 修改：" : "";
+    $("sheetTitle").textContent = `${titlePrefix}${btn.icon || "💰"} ${btn.label}`;
+    const payDesc = btn.cardName ? `信用卡 (${btn.cardName})` : (PAY_NAMES[btn.paymentMethod] || btn.paymentLabel || "現金");
+    const dtText = editRec ? editRec.txDate : datePicker.value;
+    $("sheetSub").textContent = `${dtText} ｜ ${btn.categoryPath} ｜ ${payDesc}`;
+
+    amtInput.value = editRec ? String(editRec.amount) : "";
+    amtInput.readOnly = isTouchDevice;
+    amtInput.inputMode = isTouchDevice ? "none" : "numeric";
+    merchantInput.value = editRec ? (editRec.merchant || "") : (btn.merchant || "");
+    noteInput.value = editRec ? (editRec.note || "") : "";
+    $("extraFields").classList.toggle("show", Boolean(editRec && (editRec.note || editRec.merchant)));
+
+    const chips = $("quickChips");
+    chips.innerHTML = "";
+    (btn.quickAmounts || []).forEach(a => {
+      const c = document.createElement("button");
+      c.type = "button";
+      c.className = "q-chip";
+      c.textContent = `$${a}`;
+      c.addEventListener("click", () => {
+        amtInput.value = amtInput.value.endsWith("+") ? (amtInput.value + String(a)) : String(a);
+      });
+      chips.appendChild(c);
+    });
+
+    modalOverlay.classList.add("show");
+    if (!isTouchDevice) setTimeout(() => { amtInput.focus(); amtInput.select(); }, 30);
+  }
+
+  function closeModal() {
+    modalOverlay.classList.remove("show");
+    activeBtn = null;
+    editingUid = null;
+  }
+
+  function commitActiveEntry() {
+    if (!activeBtn) return;
+    const amt = evalSumExpr(amtInput.value);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      showToast("請輸入大於 0 的金額");
+      return;
+    }
+
+    if (editingUid) {
+      const target = records.find(x => x.clientUid === editingUid);
+      if (target) {
+        target.amount = amt;
+        target.merchant = merchantInput.value.trim();
+        target.note = noteInput.value.trim();
+        target.exported = false;
+      }
+      saveRecords();
+      const label = activeBtn.label;
+      closeModal();
+      render();
+      showToast(`✎ 已更新：${label} $${amt.toLocaleString()}`);
+      return;
+    }
+
+    const rec = {
+      clientUid: makeUid(),
+      txDate: datePicker.value,
+      categoryId: activeBtn.categoryId,
+      categoryName: activeBtn.categoryPath,
+      buttonLabel: activeBtn.label,
+      paymentMethod: activeBtn.paymentMethod,
+      creditCardId: activeBtn.creditCardId || null,
+      cardName: activeBtn.cardName || null,
+      amount: amt,
+      merchant: merchantInput.value.trim(),
+      note: noteInput.value.trim(),
+      exported: false
+    };
+    records.unshift(rec);
+    saveRecords();
+    const label = activeBtn.label;
+    closeModal();
+    render();
+    showToast(`✅ 已記：${label} $${amt.toLocaleString()}`);
+  }
+
+  function render() {
+    const selDate = datePicker.value;
+    const dObj = parseYmd(selDate);
+    $("weekdayTag").textContent = `週${WEEKDAYS[dObj.getDay()]}`;
+
+    const dayRecs = records.filter(r => r.txDate === selDate);
+    const daySum = dayRecs.reduce((s, r) => s + r.amount, 0);
+    $("dayTotalBadge").textContent = `當日 ${daySum.toLocaleString()} 元 (${dayRecs.length}筆)`;
+
+    const unexportedCnt = records.filter(r => !r.exported).length;
+    $("btnExport").textContent = unexportedCnt > 0
+      ? `📤 匯出 / 分享 (${unexportedCnt}筆待匯)`
+      : `📤 匯出 / 分享 (.json)`;
+
+    const listRecs = filterMode === "day" ? dayRecs : records;
+    const allSum = records.reduce((s, r) => s + r.amount, 0);
+    $("listTitle").textContent = filterMode === "day"
+      ? `${selDate} 紀錄（${dayRecs.length} 筆｜${daySum.toLocaleString()} 元）`
+      : `全部暫存（${records.length} 筆｜共 ${allSum.toLocaleString()} 元）`;
+
+    $("tabDay").classList.toggle("active", filterMode === "day");
+    $("tabAll").classList.toggle("active", filterMode === "all");
+
+    const ul = $("recList");
+    if (listRecs.length === 0) {
+      ul.innerHTML = `<li class="empty-tip">尚無暫存紀錄，點擊上方按鈕即可秒記！</li>`;
+      return;
+    }
+
+    ul.innerHTML = "";
+    listRecs.forEach(r => {
+      const li = document.createElement("li");
+      li.className = "rec-item";
+      const pay = r.cardName ? `💳 ${r.cardName}` : (PAY_NAMES[r.paymentMethod] || r.paymentMethod);
+      const extra = [r.merchant, r.note].filter(Boolean).join(" · ");
+      const expTag = r.exported ? " · 已匯出" : "";
+      li.innerHTML = `
+        <div class="rec-left" title="點擊修改">
+          <div class="rec-main">${escapeHtml(r.buttonLabel || r.categoryName)} <span style="font-weight:400;color:#64748b;font-size:12px;">(${escapeHtml(r.txDate)})</span></div>
+          <div class="rec-sub">${escapeHtml(pay)}${extra ? " · " + escapeHtml(extra) : ""}${expTag}</div>
+        </div>
+        <div class="rec-right">
+          <span class="rec-amt" title="點擊修改">$${Number(r.amount).toLocaleString()}</span>
+          <button type="button" class="rec-del" title="刪除">✕</button>
+        </div>`;
+      const openEdit = () => {
+        const matchedBtn = CONFIG.buttons.find(b => b.categoryId === r.categoryId && b.paymentMethod === r.paymentMethod) || {
+          label: r.buttonLabel || r.categoryName,
+          icon: "✎",
+          categoryId: r.categoryId,
+          categoryPath: r.categoryName,
+          paymentMethod: r.paymentMethod,
+          paymentLabel: PAY_NAMES[r.paymentMethod] || r.paymentMethod,
+          creditCardId: r.creditCardId,
+          cardName: r.cardName,
+          merchant: r.merchant || "",
+          quickAmounts: []
+        };
+        openModal(matchedBtn, r);
+      };
+      li.querySelector(".rec-left").addEventListener("click", openEdit);
+      li.querySelector(".rec-amt").addEventListener("click", openEdit);
+      li.querySelector(".rec-del").addEventListener("click", () => {
+        records = records.filter(x => x.clientUid !== r.clientUid);
+        saveRecords();
+        render();
+      });
+      ul.appendChild(li);
+    });
+  }
+
+  function buildExportPayload() {
+    return JSON.stringify({
+      schema: "richbook-quicktap-v1",
+      exportedAt: new Date().toISOString(),
+      items: records.map(r => ({
+        clientUid: r.clientUid,
+        txDate: r.txDate,
+        categoryId: r.categoryId,
+        categoryName: r.categoryName,
+        paymentMethod: r.paymentMethod,
+        creditCardId: r.creditCardId,
+        amount: r.amount,
+        merchant: r.merchant || "",
+        note: r.note || ""
+      }))
+    }, null, 2);
+  }
+
+  async function exportJson() {
+    if (records.length === 0) { showToast("目前沒有紀錄可匯出"); return; }
+    const json = buildExportPayload();
+    const now = new Date();
+    const fname = `RichBook_QuickTap_${fmtDate(now).replace(/-/g, "")}_${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}.json`;
+    const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+
+    try {
+      const file = new File([blob], fname, { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: "RichBook 快記匯入檔", files: [file] });
+        markAllExported();
+        showToast("✅ 已透過系統分享匯出");
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    markAllExported();
+    showToast(`✅ 已下載 ${fname}`);
+  }
+
+  async function copyJson() {
+    if (records.length === 0) { showToast("目前沒有紀錄可複製"); return; }
+    const json = buildExportPayload();
+    try {
+      await navigator.clipboard.writeText(json);
+      markAllExported();
+      showToast("✅ JSON 已複製到剪貼簿");
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = json;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      markAllExported();
+      showToast("✅ JSON 已複製");
+    }
+  }
+
+  function markAllExported() {
+    records.forEach(r => { r.exported = true; });
+    saveRecords();
+    render();
+  }
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+  }
+
+  $("btnPrevDay").addEventListener("click", () => shiftDate(-1));
+  $("btnNextDay").addEventListener("click", () => shiftDate(1));
+  $("btnToday").addEventListener("click", () => {
+    lastAutoToday = fmtDate(new Date());
+    datePicker.value = lastAutoToday;
+    render();
+  });
+  datePicker.addEventListener("change", render);
+  $("tabDay").addEventListener("click", () => { filterMode = "day"; render(); });
+  $("tabAll").addEventListener("click", () => { filterMode = "all"; render(); });
+  $("btnCloseModal").addEventListener("click", closeModal);
+  modalOverlay.addEventListener("click", e => { if (e.target === modalOverlay) closeModal(); });
+  $("btnToggleExtra").addEventListener("click", () => {
+    const ef = $("extraFields");
+    ef.classList.toggle("show");
+    if (ef.classList.contains("show")) noteInput.focus();
+  });
+
+  $("numpad").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-k]");
+    if (!btn) return;
+    const k = btn.getAttribute("data-k");
+    if (k === "OK") { commitActiveEntry(); return; }
+    if (k === "C") { amtInput.value = ""; return; }
+    if (k === "BS") { amtInput.value = amtInput.value.slice(0, -1); return; }
+    if (k === "+") {
+      if (amtInput.value && !amtInput.value.endsWith("+")) amtInput.value += "+";
+      return;
+    }
+    if ((k === "0" || k === "00") && (amtInput.value === "" || amtInput.value.endsWith("+"))) return;
+    amtInput.value += k;
+  });
+
+  $("btnExport").addEventListener("click", exportJson);
+  $("btnCopy").addEventListener("click", copyJson);
+  $("btnClear").addEventListener("click", () => {
+    if (records.length === 0) return;
+    if (confirm(`確定清空全部 ${records.length} 筆暫存紀錄？（請確認已匯出或匯入 RichBook）`)) {
+      records = [];
+      saveRecords();
+      render();
+      showToast("🧹 已清空暫存");
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      const nowToday = fmtDate(new Date());
+      if (datePicker.value === lastAutoToday && nowToday !== lastAutoToday) {
+        lastAutoToday = nowToday;
+        datePicker.value = nowToday;
+        render();
+      }
+    }
+  });
+
+  document.addEventListener("keydown", e => {
+    const modalOpen = modalOverlay.classList.contains("show");
+    if (modalOpen) {
+      if (e.key === "Escape") { e.preventDefault(); closeModal(); }
+      else if (e.key === "Enter") { e.preventDefault(); commitActiveEntry(); }
+      return;
+    }
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); shiftDate(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); shiftDate(1); }
+    else if (/^[1-9]$/.test(e.key)) {
+      const idx = Number(e.key) - 1;
+      if (idx < CONFIG.buttons.length) { e.preventDefault(); openModal(CONFIG.buttons[idx], null); }
+    }
+  });
+
+  lastAutoToday = fmtDate(new Date());
+  datePicker.value = lastAutoToday;
+  loadRecords();
+  renderButtons();
+  render();
+})();
+</script>
+</body>
+</html>
